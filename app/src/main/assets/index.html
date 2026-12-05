@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="es" class="tv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuéntame · Juego de mesa</title>
+<style>@font-face{font-family:'Fredoka';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/fredoka-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Fredoka';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Fredoka';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Fraunces';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/fraunces-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Fraunces';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/fraunces-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Quicksand';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/quicksand-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Quicksand';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/quicksand-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Quicksand';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/quicksand-latin-700-normal.woff2) format('woff2')}</style>
+<style>
+/* VOICE: tierno, alegre, de juego de mesa familiar de verdad
+   IDEA: una caja de juego de mesa abierta sobre la mesa del salón
+   PICTURE: tablero 3D perimetral con peones chibi y mazos en el centro
+   COLOUR/TYPE: turquesa + crema, 5 colores de mazo; Fredoka para rótulos, Fraunces para las preguntas
+   LAYOUT: jugadores | tablero | turno y dado */
+:root{
+  --teal:#13968c; --teal-d:#0b6b63; --teal-dd:#074842; --cream:#fdf6e0; --paper:#fffaf0; --ink:#123f3a;
+  --B:min(80vh,50vw); --u:calc(var(--B) / 12.2); --ds:6.2vw;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:'Quicksand',sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 30%,#22b6a9 0%,var(--teal) 45%,var(--teal-d) 100%)}
+button{font-family:inherit;border:none;cursor:pointer}
+.ic{display:block;width:100%;height:100%}
+#doodles{position:fixed;inset:0;pointer-events:none;z-index:0}
+.screen{position:fixed;inset:0;display:none;z-index:1}
+.screen.center.active{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.focused{outline:.3vw solid #fff;outline-offset:.35vw}
+.tv .ov,.tv #ov-secret{backdrop-filter:none}.tv .pawn.on .hop{filter:none}.tv #board{box-shadow:0 0 0 .55vw #e9dcb3,0 0 0 1.1vw var(--teal-dd)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- botones ---------- */
+.btn{font-family:'Fredoka';font-weight:600;font-size:1.5vw;padding:1.5vh 2.6vw;border-radius:999px;background:var(--cream);color:var(--teal-dd);box-shadow:0 .45vw 0 #d6c48f,0 .9vw 1.4vw rgba(0,0,0,.22);transition:transform .12s,box-shadow .12s,filter .2s}
+.btn.primary{background:#ffcf3f;color:#5a3b00;box-shadow:0 .45vw 0 #d79c0a,0 .9vw 1.4vw rgba(0,0,0,.22)}
+.btn.dark{background:#2b2870;color:#fff;box-shadow:0 .45vw 0 #17154a,0 .9vw 1.4vw rgba(0,0,0,.3)}
+.btn:active{transform:translateY(.3vw)}
+.btn:disabled{filter:grayscale(.7);opacity:.5;cursor:default}
+.link{background:none;color:var(--cream);font-weight:700;font-size:1.1vw;text-decoration:underline;margin-top:1.5vh}
+.round{width:3.4vw;height:3.4vw;border-radius:50%;background:rgba(255,255,255,.18);color:var(--cream);font-family:'Fredoka';font-weight:600;font-size:1.2vw;display:flex;align-items:center;justify-content:center;padding:.8vw}
+.round.off{opacity:.45}
+
+/* ---------- portada ---------- */
+.logo{font-family:'Fredoka';font-weight:700;color:var(--cream);font-size:8vw;line-height:.95;letter-spacing:.01em;text-shadow:0 .35vw 0 var(--teal-dd),0 .8vw 0 rgba(0,0,0,.15)}
+.logo span{color:#ffcf3f}
+.tag{display:inline-block;background:var(--cream);color:var(--teal-dd);font-family:'Fredoka';font-weight:600;font-size:1.3vw;padding:.9vh 2vw;border-radius:999px;margin-bottom:2vh;box-shadow:0 .4vw 0 rgba(0,0,0,.15)}
+.lead{color:var(--cream);font-size:1.4vw;max-width:46vw;margin:2.2vh 0 1vh;line-height:1.45}
+.trio{display:flex;gap:1.5vw;align-items:flex-end;margin:1vh 0 3vh}
+.trio .av{width:9vw;height:12.6vw;animation:bob 2.4s ease-in-out infinite}
+.trio .av:nth-child(2){animation-delay:.3s;width:7.6vw;height:10.6vw}
+.trio .av:nth-child(3){animation-delay:.6s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6%)}}
+.home-actions{display:flex;flex-direction:column;align-items:center;gap:1.5vh}
+
+/* ---------- elegir jugadores ---------- */
+.h2{font-family:'Fredoka';font-weight:700;color:var(--cream);font-size:3vw;margin:0}
+.sub{color:var(--cream);opacity:.85;font-size:1.2vw;margin:.8vh 0 2.4vh}
+.nums{display:flex;gap:1.2vw}
+.nb{width:6vw;height:6vw;border-radius:1.3vw;background:rgba(255,255,255,.14);color:var(--cream);font-family:'Fredoka';font-weight:700;font-size:2.6vw;border:.22vw solid rgba(255,255,255,.35)}
+.nb.on{background:var(--cream);color:var(--teal-dd);border-color:var(--cream)}
+.chars{display:flex;gap:2vw;margin:3.5vh 0 4vh}
+.ch{position:relative;width:14vw;padding:2vh 1vw 2.2vh;border-radius:1.6vw;background:rgba(255,255,255,.1);border:.25vw solid rgba(255,255,255,.25);color:var(--cream);transition:transform .2s,background .2s}
+.ch .av{width:9.4vw;height:13vw;margin:0 auto 1vh}
+.ch b{display:block;font-family:'Fredoka';font-weight:600;font-size:1.7vw}
+.ch small{font-size:.95vw;opacity:.8}
+.ch.on{background:var(--paper);color:var(--ink);border-color:var(--pc);transform:translateY(-.8vw);box-shadow:0 1vw 0 rgba(0,0,0,.15)}
+.ch .tick{position:absolute;top:-1vw;right:-1vw;width:3vw;height:3vw;border-radius:50%;background:var(--pc);color:#fff;display:none;align-items:center;justify-content:center;font-family:'Fredoka';font-weight:700;font-size:1.5vw;box-shadow:0 .3vw 0 rgba(0,0,0,.2)}
+.ch.on .tick{display:flex}
+
+/* ---------- reglas ---------- */
+.rules{background:var(--paper);border-radius:1.8vw;padding:3.4vh 3vw;max-width:62vw;text-align:left;font-size:1.12vw;line-height:1.55;box-shadow:0 .8vw 0 rgba(0,0,0,.15)}
+.rules h2{font-family:'Fredoka';color:var(--teal-d);margin:0 0 1.4vh;font-size:2.2vw}
+.rules p{margin:0 0 1vh}
+.legend{display:flex;flex-wrap:wrap;gap:.6vw;margin-top:1.4vh}
+.legend span{display:flex;align-items:center;gap:.4vw;font-family:'Fredoka';font-weight:500;font-size:.95vw;background:rgba(0,0,0,.05);padding:.5vh .9vw .5vh .5vw;border-radius:999px}
+.legend i{width:1.5vw;height:1.5vw;border-radius:50%;display:flex;padding:.25vw;color:#fff;--hole:currentColor}
+</style>
+</head>
+<body>
+<div id="doodles"></div>
+
+<!-- PORTADA -->
+<section id="s-home" class="screen center active">
+  <div class="tag">El juego de mesa para conocernos</div>
+  <div class="logo">CUÉNT<span>A</span>ME</div>
+  <p class="lead">Preguntas que abren conversaciones de verdad, casillas que sorprenden y un camino para recorrer en familia.</p>
+  <div class="trio" id="home-trio"></div>
+  <div class="home-actions">
+    <button class="btn primary nav" id="b-play">Jugar</button>
+    <button class="link nav" id="b-rules">Cómo se juega</button>
+  </div>
+</section>
+
+<!-- JUGADORES -->
+<section id="s-setup" class="screen center">
+  <h2 class="h2">¿Cuántos jugáis?</h2>
+  <p class="sub">Elige el número y quién juega. Cada uno tendrá su peón en el tablero.</p>
+  <div class="nums" id="nums"></div>
+  <div class="chars" id="chars"></div>
+  <div style="display:flex;gap:1.4vw;align-items:center">
+    <button class="link nav" id="b-setup-back" style="margin:0">Volver</button>
+    <button class="btn primary nav" id="b-start">Empezar la partida</button>
+  </div>
+</section>
+
+<!-- REGLAS -->
+<section id="s-rules" class="screen center">
+  <div class="rules">
+    <h2>Cómo se juega</h2>
+    <p><b>1. Tirad el dado por turnos.</b> Cada jugador mueve su peón por las 40 casillas del tablero. Gana quien da la vuelta completa y vuelve a la Salida.</p>
+    <p><b>2. Casillas de color:</b> el jugador elige 1 de 5 cartas de ese mazo y responde en voz alta. Nadie repite una pregunta en la misma partida. Si responde un adulto, Emma intenta adivinar antes su respuesta.</p>
+    <p><b>3. ¿Me conoces?:</b> preguntas sobre los gustos de los demás (el color favorito de mamá, dónde se conocieron mamá y papá, el peluche favorito de Emma…). La persona de la que se pregunta dice si es correcto. Si aciertas, avanzas 1.</p>
+    <p><b>4. Secreto:</b> los demás jugadores te hacen en voz alta la pregunta que quieran y tienes que responder con la verdad. Solo te libras con una carta Salvavidas: entonces eliges a otro jugador para que responda en tu lugar.</p>
+    <p><b>5. Retos:</b> baile bobo, canta la foca, cosquillas malditas, besos voladores… Los demás deciden si has superado el reto. También hay suerte, traspiés, siestas y un remolino que te devuelve a la Salida.</p>
+    <p><b>6. Salvavidas:</b> se consiguen en la Isla del Salvavidas (casilla 20) y en la casilla 27.</p>
+    <div class="legend" id="legend"></div>
+  </div>
+  <button class="link nav" id="b-rules-back">Volver</button>
+</section>
+
+<style>
+/* ---------- partida ---------- */
+#s-game.active{display:grid;grid-template-columns:19vw minmax(0,1fr) 19vw;height:100%}
+.side{display:flex;flex-direction:column;gap:1.5vh;padding:3vh 1.3vw;z-index:3}
+.side h3{font-family:'Fredoka';font-weight:600;color:var(--cream);font-size:1.3vw;margin:0 0 .4vh;opacity:.9}
+.pc{display:flex;align-items:center;gap:.8vw;background:rgba(255,255,255,.13);border-radius:1.2vw;padding:1vh .8vw;color:var(--cream);border:.2vw solid transparent;transition:all .3s}
+.pc .av{width:4.4vw;height:6vw;flex:none}
+.pc b{display:block;font-family:'Fredoka';font-weight:600;font-size:1.4vw}
+.pc small{display:block;font-size:.9vw;opacity:.9;margin-top:.2vh}
+.pc .chips{display:flex;gap:.4vw;margin-top:.5vh;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:.25vw;border-radius:999px;padding:.2vh .6vw .2vh .3vw;font-family:'Fredoka';font-weight:600;font-size:.85vw;background:#2aa7c9;color:#fff}
+.chip i{width:1.1vw;height:1.1vw;display:block;--hole:#2aa7c9}
+.chip.zz{background:#7b8ba1}
+.pc.on{background:var(--paper);color:var(--ink);border-color:var(--pc);transform:scale(1.04);box-shadow:0 .5vw 0 rgba(0,0,0,.15)}
+.pc.on b{color:var(--pc)}
+.mini-legend{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:.6vh .5vw}
+.mini-legend span{display:flex;align-items:center;gap:.4vw;color:var(--cream);font-family:'Fredoka';font-weight:500;font-size:.85vw}
+.mini-legend i{width:1.3vw;height:1.3vw;border-radius:50%;padding:.2vw;display:flex;color:#fff;--hole:currentColor}
+
+#scene{position:relative;display:flex;align-items:center;justify-content:center;perspective:2100px;perspective-origin:50% 25%}
+#board{position:relative;width:var(--B);height:var(--B);transform:translateY(-2vh) rotateX(38deg);transform-style:preserve-3d;border-radius:1vw;background:#e9dcb3;box-shadow:0 0 0 .55vw #e9dcb3,0 0 0 1.1vw var(--teal-dd),0 5vh 7vh rgba(0,0,0,.4)}
+.edge{position:absolute;background:linear-gradient(#0b5c55,#05322e)}
+.edge.f{left:-1.1vw;right:-1.1vw;top:calc(100% + 1.1vw);height:3.2vh;transform-origin:50% 0;transform:rotateX(-90deg)}
+.edge.l{top:-1.1vw;bottom:-1.1vw;right:calc(100% + 1.1vw);width:3.2vh;transform-origin:100% 50%;transform:rotateY(-90deg)}
+.edge.r{top:-1.1vw;bottom:-1.1vw;left:calc(100% + 1.1vw);width:3.2vh;transform-origin:0 50%;transform:rotateY(90deg)}
+#grid{position:absolute;inset:0;display:grid;grid-template-columns:1.6fr repeat(9,1fr) 1.6fr;grid-template-rows:1.6fr repeat(9,1fr) 1.6fr;border-radius:.7vw;overflow:hidden}
+.tile{position:relative;background:var(--paper);border:1px solid rgba(7,72,66,.28);overflow:hidden;--hole:#fffaf0}
+.ti{position:absolute;left:50%;top:50%;width:var(--u);height:calc(var(--u)*1.6);transform:translate(-50%,-50%) rotate(var(--rot,0deg));display:flex;flex-direction:column;align-items:center}
+.tile.top .ti{flex-direction:column-reverse}
+.band{width:100%;height:22%;flex:none;background:var(--tc);box-shadow:inset 0 -.25vh 0 rgba(0,0,0,.18)}
+.tile .ico{width:calc(var(--u)*.5);height:calc(var(--u)*.5);color:var(--tc);margin-top:12%;flex:none}
+.tile.top .ico{margin:0 0 12%}
+.lbl{font-family:'Fredoka';font-weight:600;font-size:calc(var(--u)*.145);text-align:center;line-height:1.05;margin-top:7%;padding:0 5%;color:var(--ink)}
+.tile.top .lbl{margin:0 0 7%}
+.num{position:absolute;bottom:3%;font-family:'Fredoka';font-weight:600;font-size:calc(var(--u)*.12);opacity:.45}
+.tile.top .num{top:3%;bottom:auto}
+.tile.sp{background:color-mix(in srgb,var(--tc) 18%,#fffaf0);--hole:color-mix(in srgb,var(--tc) 18%,#fffaf0)}
+.tile.sp .band{background:repeating-linear-gradient(135deg,var(--tc) 0 .5vh,color-mix(in srgb,var(--tc) 70%,#fff) .5vh 1vh)}
+.tile.corner{background:var(--tc);--hole:var(--tc)}
+.tile.corner .ti{width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);justify-content:center;transform:translate(-50%,-50%)}
+.tile.corner .ico{color:#fff;width:calc(var(--u)*.72);height:calc(var(--u)*.72);margin:0}
+.tile.corner .lbl{color:#fff;font-size:calc(var(--u)*.17);margin-top:6%}
+.tile.lit::after{content:'';position:absolute;inset:0;animation:lit 1s ease 2}
+@keyframes lit{0%,100%{box-shadow:inset 0 0 0 0 #ffcf3f}50%{box-shadow:inset 0 0 0 .5vw #ffcf3f}}
+
+#center{grid-area:2/2/11/11;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#26bdaf 0%,#13968c 55%,#0d7a71 100%);box-shadow:inset 0 0 0 .35vh rgba(255,255,255,.35),inset 0 0 5vh rgba(0,0,0,.25)}
+#center::before{content:'';position:absolute;inset:0;background-image:var(--pattern);background-size:calc(var(--u)*1.1);opacity:.45}
+.c-logo{position:relative;font-family:'Fredoka';font-weight:700;font-size:calc(var(--u)*1.25);color:var(--cream);line-height:1;text-shadow:0 calc(var(--u)*.06) 0 #0b5a53,0 calc(var(--u)*.13) 0 rgba(0,0,0,.15)}
+.c-logo span{color:#ffcf3f}
+.c-sub{position:relative;font-family:'Fredoka';font-weight:500;color:var(--cream);font-size:calc(var(--u)*.24);margin:.4vh 0 calc(var(--u)*.55)}
+.piles{position:relative;display:flex;gap:calc(var(--u)*.26)}
+.pile{position:relative;width:calc(var(--u)*1);height:calc(var(--u)*1.4);border-radius:calc(var(--u)*.12);background-color:var(--pc);background-image:var(--pattern);background-size:calc(var(--u)*.6);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 calc(var(--u)*.05) rgba(255,255,255,.85),0 .3vh 0 #fff,0 .6vh 0 var(--pcd),0 .9vh 0 #fff,0 1.2vh 0 var(--pcd),0 1.8vh 1.6vh rgba(0,0,0,.3)}
+.pile .md{width:62%;aspect-ratio:1;border-radius:50%;background:var(--paper);padding:14%;color:var(--pc);--hole:#fffaf0}
+.pile .pl{position:absolute;top:calc(100% + 2vh);font-family:'Fredoka';font-weight:600;color:var(--cream);font-size:calc(var(--u)*.15);white-space:nowrap}
+.pile.glow{animation:pg .9s ease 2}
+@keyframes pg{50%{transform:translateY(-1.2vh);box-shadow:inset 0 0 0 calc(var(--u)*.05) rgba(255,255,255,.85),0 0 0 .5vh #ffcf3f,0 2.4vh 2vh rgba(0,0,0,.3)}}
+
+#pawns{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+.pawn{position:absolute;width:calc(var(--u)*1.05);height:calc(var(--u)*1.47);transform-origin:50% 93%;transform:translate(-50%,-93%) rotateX(-38deg);transition:left .26s ease,top .26s ease;transform-style:preserve-3d}
+.pawn.warp{transition:left .8s cubic-bezier(.5,-.3,.5,1.3),top .8s cubic-bezier(.5,-.3,.5,1.3)}
+.pawn .hop{width:100%;height:100%}
+.pawn .hop.go{animation:hop .26s ease}
+@keyframes hop{45%{transform:translateY(-34%)}}
+.pawn.on .hop{filter:drop-shadow(0 0 .5vh #fff) drop-shadow(0 0 1.4vh #ffcf3f)}
+
+.turn{background:var(--paper);border-radius:1.6vw;padding:2.2vh 1vw 2vh;text-align:center;box-shadow:0 .6vw 0 rgba(0,0,0,.15)}
+.turn .av{width:8.4vw;height:11.6vw;margin:0 auto;animation:bob 2.2s ease-in-out infinite}
+.turn small{display:block;font-size:.95vw;opacity:.7;font-weight:700}
+.turn b{display:block;font-family:'Fredoka';font-weight:700;font-size:2.1vw;color:var(--pc);line-height:1.1}
+.dice-zone{display:flex;flex-direction:column;align-items:center;gap:3vh;margin-top:2.5vh}
+.dscene{width:var(--ds);height:var(--ds);perspective:700px;position:relative}
+.dscene::after{content:'';position:absolute;left:5%;right:5%;bottom:-2.6vh;height:1.6vh;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(4px)}
+.dscene.roll{animation:dj 1.15s ease}
+@keyframes dj{20%{transform:translateY(-40%)}45%{transform:translateY(0)}62%{transform:translateY(-12%)}78%{transform:translateY(0)}}
+.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.2,.75,.25,1)}
+.dface{position:absolute;inset:0;border-radius:16%;background:linear-gradient(145deg,#fffef8,#efe3c4);box-shadow:inset 0 0 .7vw rgba(120,90,30,.25);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:15%}
+.dface span{display:block}
+.pip{width:74%;height:74%;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,#2f6a63,#0a2e2a)}
+.pip.red{width:92%;height:92%;background:radial-gradient(circle at 35% 35%,#ff7a90,#c41d3c)}
+.f1{transform:translateZ(calc(var(--ds)/2))}
+.f6{transform:rotateY(180deg) translateZ(calc(var(--ds)/2))}
+.f3{transform:rotateY(90deg) translateZ(calc(var(--ds)/2))}
+.f4{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2))}
+.f5{transform:rotateX(90deg) translateZ(calc(var(--ds)/2))}
+.f2{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2))}
+.tools{display:flex;gap:.8vw;justify-content:center;margin-top:auto}
+</style>
+
+<!-- PARTIDA -->
+<section id="s-game" class="screen">
+  <aside class="side">
+    <h3>Jugadores</h3>
+    <div id="plist" style="display:flex;flex-direction:column;gap:1.2vh"></div>
+    <div class="mini-legend" id="mini-legend"></div>
+  </aside>
+  <div id="scene">
+    <div id="board">
+      <div class="edge f"></div><div class="edge l"></div><div class="edge r"></div>
+      <div id="grid"></div>
+      <div id="pawns"></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="turn" id="turn"></div>
+    <div class="dice-zone">
+      <div class="dscene" id="dscene"><div class="cube" id="cube"></div></div>
+      <button class="btn primary nav" id="b-roll">Tirar el dado</button>
+    </div>
+    <div class="tools">
+      <button class="round nav" id="b-music" title="Música">♪</button>
+      <button class="round nav" id="b-sfx" title="Efectos">fx</button>
+      <button class="round nav" id="b-exit" title="Salir">✕</button>
+    </div>
+  </aside>
+</section>
+
+<style>
+/* ---------- cartas ---------- */
+.gcard{--w:22vw;position:relative;width:var(--w);height:calc(var(--w)*1.4);border-radius:calc(var(--w)*.07)}
+.face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip{perspective:1800px}
+.flip .inner{border-radius:inherit;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.2,.8,.2,1)}
+.flip.flipped .inner{transform:rotateY(180deg)}
+.face.front{transform:rotateY(180deg)}
+.cback{background-color:var(--cc);background-image:var(--pattern);background-size:calc(var(--w)*.3);box-shadow:inset 0 0 0 calc(var(--w)*.035) rgba(255,255,255,.92),inset 0 0 0 calc(var(--w)*.05) var(--cc),inset 0 0 0 calc(var(--w)*.056) rgba(255,255,255,.5),0 1.4vh 2.6vh rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%}
+.cback .md{width:44%;aspect-ratio:1;border-radius:50%;background:var(--paper);padding:10%;color:var(--cc);--hole:#fffaf0;box-shadow:0 0 0 calc(var(--w)*.02) rgba(255,255,255,.55),0 .7vh 0 rgba(0,0,0,.15)}
+.cback .br{font-family:'Fredoka';font-weight:700;color:#fff;font-size:calc(var(--w)*.11);letter-spacing:.03em;text-shadow:0 .3vh 0 rgba(0,0,0,.2)}
+.cback .ct{font-family:'Fredoka';font-weight:600;color:#fff;opacity:.92;font-size:calc(var(--w)*.06);letter-spacing:.12em}
+.cfront{background:var(--paper);box-shadow:inset 0 0 0 calc(var(--w)*.026) var(--cc),inset 0 0 0 calc(var(--w)*.042) var(--paper),inset 0 0 0 calc(var(--w)*.048) color-mix(in srgb,var(--cc) 45%,#fff),0 1.4vh 2.6vh rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;padding:13% 11% 10%}
+.pill{display:flex;align-items:center;gap:.5em;font-family:'Fredoka';font-weight:700;color:#fff;background:var(--cc);padding:.35em 1.1em .35em .7em;border-radius:999px;font-size:calc(var(--w)*.062);letter-spacing:.06em;text-shadow:0 .2vh 0 rgba(0,0,0,.2);box-shadow:0 .5vh 0 rgba(0,0,0,.12);--hole:var(--cc)}
+.pill i{width:1.25em;height:1.25em;display:block;color:#fff}
+.q{flex:1;display:flex;align-items:center;justify-content:center;font-family:'Fraunces';font-weight:500;font-size:calc(var(--w)*.083);line-height:1.3;color:var(--teal-dd);text-align:center;text-wrap:balance}
+.foot{font-family:'Fredoka';font-weight:600;color:var(--cc);font-size:calc(var(--w)*.055)}
+.deco{position:absolute;width:calc(var(--w)*.075);height:calc(var(--w)*.075);color:var(--cc);opacity:.75}
+.d1{top:6%;left:7%}.d2{top:6%;right:7%}.d3{bottom:6%;left:7%}.d4{bottom:6%;right:7%}
+.sp-ico{width:calc(var(--w)*.34);height:calc(var(--w)*.34);color:var(--cc);margin:6% 0 2%;--hole:#fffaf0}
+.sp-t{font-family:'Fredoka';font-weight:700;color:var(--cc);font-size:calc(var(--w)*.09);line-height:1.05;text-align:center}
+.cfront .q.small{font-size:calc(var(--w)*.07);flex:none;margin-top:5%}
+
+/* ---------- capas ---------- */
+.ov{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(7,72,66,.6),rgba(3,25,22,.88));backdrop-filter:blur(3px)}
+.ov.active{display:flex;animation:fade .25s ease}
+@keyframes fade{from{opacity:0}}
+#ov-secret{background:radial-gradient(circle at 50% 42%,rgba(70,66,160,.9),rgba(14,12,40,.96))}
+.who{display:flex;align-items:center;gap:.6vw;background:var(--paper);border-radius:999px;padding:.4vh 1.4vw .4vh .5vw;font-family:'Fredoka';font-weight:600;font-size:1.25vw;color:var(--pc);box-shadow:0 .4vw 0 rgba(0,0,0,.18);margin-bottom:1.2vh}
+.who .av{width:2.6vw;height:3.6vw}
+.ov-t{font-family:'Fredoka';font-weight:700;color:var(--cream);font-size:2.3vw;margin:0 0 .6vh;text-align:center}
+.ov-h{color:var(--cream);opacity:.9;font-size:1.15vw;margin:1.6vh 0 0;text-align:center;max-width:52vw;min-height:1.4em}
+.acts{display:flex;gap:1.2vw;margin-top:2.6vh;flex-wrap:wrap;justify-content:center}
+.fan{position:relative;width:64vw;height:44vh;margin-top:1vh}
+.fan .gcard{--w:min(12.5vw,21vh);position:absolute;left:50%;bottom:4vh;margin-left:calc(var(--w)/-2);cursor:pointer;transform-origin:50% 100%;transform:translateX(var(--tx)) translateY(var(--ty)) rotate(var(--r));transition:transform .25s ease,opacity .3s}
+.fan .gcard.focused{outline:none;transform:translateX(var(--tx)) translateY(calc(var(--ty) - 4.5vh)) rotate(var(--r)) scale(1.08);z-index:4}
+.fan .gcard.focused .cback{box-shadow:inset 0 0 0 calc(var(--w)*.035) rgba(255,255,255,.92),inset 0 0 0 calc(var(--w)*.05) var(--cc),0 0 0 .35vw #fff,0 0 3.4vh rgba(255,207,63,.95)}
+.fan .gcard.deal{animation:deal .5s backwards}
+@keyframes deal{from{transform:translateX(0) translateY(40vh) rotate(0) scale(.6);opacity:0}}
+.fan .gcard.away{opacity:0;transform:translateX(var(--tx)) translateY(40vh) rotate(var(--r))}
+.fan .gcard.picked{transform:translateX(0) translateY(-6vh) scale(1.18);z-index:6}
+.big{--w:min(25vw,42vh)}
+.big.zoom{animation:zoom .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes zoom{from{transform:scale(.4) translateY(20vh);opacity:0}}
+.picks{display:flex;gap:1.4vw;margin-top:2.6vh}
+.pick{display:flex;flex-direction:column;align-items:center;gap:.6vh;background:var(--paper);border-radius:1.4vw;padding:1.4vh 1.8vw;font-family:'Fredoka';font-weight:600;font-size:1.4vw;color:var(--ink);box-shadow:0 .5vw 0 rgba(0,0,0,.2);transition:transform .15s}
+.pick .av{width:6vw;height:8.4vw}
+.pick.focused{outline:.3vw solid #ffcf3f;transform:translateY(-.5vw)}
+.sec-ico{width:7vw;height:7vw;color:#ffcf3f;--hole:#2b2870;margin-bottom:1vh;animation:bob 2s ease-in-out infinite}
+.about{display:flex;align-items:center;justify-content:center;gap:.35em;font-family:'Fredoka';font-weight:600;color:var(--cc);font-size:calc(var(--w)*.058);margin-top:5%}
+.about .av{width:1.7em;height:2.4em}
+.sec-p{color:var(--cream);font-size:1.4vw;max-width:46vw;text-align:center;line-height:1.5;margin:.6vh 0 0}
+
+#toast{position:fixed;top:2.4vh;left:50%;transform:translate(-50%,-160%);z-index:50;display:flex;align-items:center;gap:.7vw;background:var(--paper);color:var(--ink);font-family:'Fredoka';font-weight:600;font-size:1.35vw;padding:.7vh 1.8vw .7vh .7vw;border-radius:999px;box-shadow:0 .5vw 0 rgba(0,0,0,.15);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.3),opacity .25s}
+#toast.show{transform:translate(-50%,0);opacity:1}
+#toast .av{width:2.4vw;height:3.3vw}
+#confetti{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.cf{position:absolute;top:-4vh;width:1vw;height:1.6vw;border-radius:.2vw}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.win-av{width:15vw;height:21vw;animation:bob 1.2s ease-in-out infinite}
+.rank{display:flex;gap:1vw;margin-top:2vh}
+.rank span{display:flex;align-items:center;gap:.4vw;background:rgba(255,255,255,.15);color:var(--cream);border-radius:999px;padding:.4vh 1vw .4vh .4vw;font-family:'Fredoka';font-weight:500;font-size:1vw}
+.rank .av{width:1.8vw;height:2.5vw}
+</style>
+
+<div class="ov" id="ov-card">
+  <div class="who" id="card-who"></div>
+  <h2 class="ov-t" id="card-t">Elige una carta</h2>
+  <div class="fan" id="fan"></div>
+  <div class="flip gcard big" id="bigcard" style="display:none"><div class="inner"><div class="face cback" id="big-back"></div><div class="face front cfront" id="big-front"></div></div></div>
+  <p class="ov-h" id="card-h"></p>
+  <div class="acts" id="card-acts"></div>
+</div>
+
+<div class="ov" id="ov-special">
+  <div class="who" id="sp-who"></div>
+  <div class="flip gcard big" id="spcard"><div class="inner"><div class="face cback" id="sp-back"></div><div class="face front cfront" id="sp-front"></div></div></div>
+  <div class="acts" id="sp-acts"></div>
+</div>
+
+<div class="ov" id="ov-secret"><div id="sec-box" style="display:flex;flex-direction:column;align-items:center"></div></div>
+
+<section id="s-win" class="screen center">
+  <div class="tag">¡Meta!</div>
+  <div class="win-av" id="win-av"></div>
+  <h2 class="h2" id="win-t" style="margin-top:2vh"></h2>
+  <p class="sub" id="win-s"></p>
+  <div class="rank" id="rank"></div>
+  <div style="display:flex;gap:1.4vw;margin-top:4vh">
+    <button class="btn primary nav" id="b-again">Jugar otra vez</button>
+    <button class="btn nav" id="b-home">Menú principal</button>
+  </div>
+</section>
+
+<div id="toast"></div>
+<div id="confetti"></div>
+
+<script>
+{
+const KID='Emma';
+const $=s=>document.querySelector(s);
+
+/* ================= ICONOS PROPIOS ================= */
+const H='style="fill:var(--hole,#fffaf0)"';
+const ICONS={
+ heart:'<path d="M24 41s-16-9.6-16-21.3C8 13.5 12.3 9 17.6 9c3 0 5.2 1.5 6.4 3.6C25.2 10.5 27.4 9 30.4 9 35.7 9 40 13.5 40 19.7 40 31.4 24 41 24 41z"/>',
+ house:'<path d="M24 6 4 23h5.5v19h11V31h7v11h11V23H44z"/>',
+ star:'<path d="M22 6l4.6 9.6 10.4 1.5-7.5 7.3 1.8 10.4L22 29.9l-9.3 4.9 1.8-10.4L7 17.1l10.4-1.5z"/><path d="M38 30l1.6 3.4 3.4 1.6-3.4 1.6L38 40l-1.6-3.4-3.4-1.6 3.4-1.6z"/>',
+ photo:'<rect x="6" y="11" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><path d="M11 34l8-9 6 6 4-4 8 7z"/><circle cx="17" cy="19" r="3.5"/>',
+ lock:'<path d="M15 21v-5a9 9 0 0 1 18 0v5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path fill-rule="evenodd" d="M15 21h18a5 5 0 0 1 5 5v11a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5V26a5 5 0 0 1 5-5zm9 5.5a3.2 3.2 0 0 0-1.6 6V37h3.2v-4.5a3.2 3.2 0 0 0-1.6-6z"/>',
+ lips:'<path fill-rule="evenodd" d="M4 24c4-6 9-10 13-10 3 0 5 2 7 2s4-2 7-2c4 0 9 4 13 10-5 7-12 11-20 11S9 31 4 24zm6 .5c5 1.6 9 2.5 14 2.5s9-.9 14-2.5c-5-.8-9-1.5-14-.5-5-1-9-.3-14 .5z"/>',
+ laugh:'<circle cx="24" cy="24" r="18"/><g '+H+'><path d="M13 21c1.5-3.5 6.5-3.5 8 0z"/><path d="M27 21c1.5-3.5 6.5-3.5 8 0z"/><path d="M13 27h22c-1 7-6 10-11 10s-10-3-11-10z"/></g>',
+ dice:'<rect x="7" y="7" width="34" height="34" rx="8"/><g '+H+'><circle cx="16" cy="16" r="3.4"/><circle cx="32" cy="16" r="3.4"/><circle cx="24" cy="24" r="3.4"/><circle cx="16" cy="32" r="3.4"/><circle cx="32" cy="32" r="3.4"/></g>',
+ mic:'<rect x="17" y="5" width="14" height="24" rx="7"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M17 43h14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+ clover:'<circle cx="18" cy="17" r="8"/><circle cx="30" cy="17" r="8"/><circle cx="18" cy="29" r="8"/><circle cx="30" cy="29" r="8"/><path d="M24 26c2 8 6 13 11 17" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+ buoy:'<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="8" '+H+'/><g '+H+'><path d="M19 6.7a18 18 0 0 1 10 0l-1.6 9.3a8 8 0 0 0-6.8 0z"/><path d="M19 41.3a18 18 0 0 0 10 0l-1.6-9.3a8 8 0 0 1-6.8 0z"/><path d="M6.7 19a18 18 0 0 0 0 10l9.3-1.6a8 8 0 0 1 0-6.8z"/><path d="M41.3 19a18 18 0 0 1 0 10l-9.3-1.6a8 8 0 0 0 0-6.8z"/></g>',
+ back:'<path d="M20 9 5 22l15 13v-8.5c9 0 15 3 21 10.5 0-11.5-7-19.5-21-20.5z"/>',
+ hearts:'<path d="M18 39s-12-7-12-16c0-4.6 3.2-8 7.2-8 2.3 0 3.9 1.1 4.8 2.7.9-1.6 2.5-2.7 4.8-2.7 4 0 7.2 3.4 7.2 8 0 9-12 16-12 16z"/><path opacity=".7" d="M34 31s-7.5-4.4-7.5-10c0-2.9 2-5 4.5-5 1.4 0 2.4.7 3 1.7.6-1 1.6-1.7 3-1.7 2.5 0 4.5 2.1 4.5 5 0 5.6-7.5 10-7.5 10z"/>',
+ flag:'<path d="M11 5v38" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M13 7h26l-6 8 6 8H13z"/>',
+ moon:'<path d="M28 9a16 16 0 1 0 11 25A14 14 0 0 1 28 9z"/><path d="M32 8h8l-8 9h8" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>',
+ palm:'<path d="M22 43c1-10 1-18-1-26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M21 17c-4-6-11-7-16-4 6 0 10 2 12 6-5-1-10 1-12 5 5-3 11-3 15-2z"/><path d="M22 17c3-7 11-9 17-5-6 0-11 2-13 5 6-1 11 2 13 6-5-3-11-4-17-1z"/><path d="M5 44c4-5 10-7 19-7s15 2 19 7z"/>',
+ whirl:'<path d="M24 24a3 3 0 0 1 3 3 6 6 0 0 1-6 6 9 9 0 0 1-9-9 12 12 0 0 1 12-12 15 15 0 0 1 15 15 18 18 0 0 1-18 18" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/>',
+ notes:'<path d="M18 36a6 6 0 1 1-4-5.7V11l24-5.5v24.5a6 6 0 1 1-4-5.7V13.5l-16 3.6z"/>',
+ feather:'<path d="M41 5C25 7 12 17 10 33l-4 9 3 1.5 4.5-8C29 33 39 21 41 5z"/><path d="M14 34c5-9 12-15 21-21" fill="none" '+H.replace('fill','stroke')+' stroke-width="2.6" stroke-linecap="round"/>',
+ search:'<circle cx="20" cy="20" r="12" fill="none" stroke="currentColor" stroke-width="5"/><path d="M29 29l11 11" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path d="M14.5 18a6.5 6.5 0 0 1 5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>',
+};
+const icon=k=>`<svg viewBox="0 0 48 48" class="ic" fill="currentColor" aria-hidden="true">${ICONS[k]}</svg>`;
+const STAR='<svg viewBox="0 0 24 24" class="ic" fill="currentColor"><path d="M12 2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17l-6 3.3 1.3-6.7-5-4.6 6.8-.8z"/></svg>';
+const HEART='<svg viewBox="0 0 24 24" class="ic" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+
+/* patrón de doodles para dorsos y centro */
+const PAT=`<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><g fill='none' stroke='white' stroke-opacity='.3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14 18c-3-4-9-2-8 3 1 4 8 8 8 8s7-4 8-8c1-5-5-7-8-3z'/><path d='M46 8l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z'/><circle cx='48' cy='46' r='5'/><path d='M8 50q6-6 12 0t12 0'/></g></svg>`;
+document.documentElement.style.setProperty('--pattern',`url("data:image/svg+xml,${encodeURIComponent(PAT)}")`);
+
+/* ================= PERSONAJES (peones chibi originales) ================= */
+const CHARS={
+ emma:{id:'emma',name:'Emma',color:'#ff6f9c',dark:'#d84a7a',eye:'#7a4b2e',adult:false,desc:'La protagonista'},
+ mama:{id:'mama',name:'Mamá',color:'#9b6bff',dark:'#7647d9',eye:'#4f7a3a',adult:true,desc:'Pregunta y responde'},
+ papa:{id:'papa',name:'Papá',color:'#2f9ee8',dark:'#1f78b8',eye:'#3d5f8a',adult:true,desc:'Pregunta y responde'},
+};
+const ORDER=['emma','mama','papa'];
+function charSVG(id){
+ const C=CHARS[id],skin='#ffdcc6',ear='#f7c7aa',ink='#2a1a14';
+ const brow=h=>`<path d="M32 45q6-4.5 12-.5M56 44.5q6-4 12 .5" stroke="${h}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+ const lash=`<path d="M30.5 52l-4-2.5M31.5 48.5l-3-3.5M69.5 52l4-2.5M68.5 48.5l3-3.5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`;
+ let back='',front='',acc='',lashes='',mouth='',beard='',body='';
+ if(id==='emma'){
+  const h='#8b5a3c';
+  back=`<ellipse cx="14" cy="60" rx="9" ry="15" fill="${h}"/><ellipse cx="86" cy="60" rx="9" ry="15" fill="${h}"/>`;
+  front=`<path d="M19 56C17 27 34 16 50 16s33 11 31 40c-3-11-10-19-19-21-6 6-18 8-28 4-7 4-12 10-15 17z" fill="${h}"/>`+brow(h);
+  acc=`<g fill="${C.color}"><path d="M14 40l-9-6v13zM14 40l9-6v13zM86 40l-9-6v13zM86 40l9-6v13z"/><circle cx="14" cy="40" r="3.4"/><circle cx="86" cy="40" r="3.4"/></g>`;
+  lashes=lash;
+  mouth=`<path d="M43.5 69q6.5 8 13 0z" fill="#c8455a"/><path d="M46.5 71.6q3.5 2.2 7 0" fill="#ff8fa3"/>`;
+  body=`<path d="M30 86q20-6 40 0l8 36q-28 9-56 0z" fill="${C.color}"/><g fill="#fff" opacity=".55"><circle cx="40" cy="100" r="2"/><circle cx="56" cy="96" r="2"/><circle cx="62" cy="110" r="2"/><circle cx="36" cy="114" r="2"/><circle cx="50" cy="118" r="2"/></g><path d="M40 86q10 6 20 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+ }else if(id==='mama'){
+  const h='#5a3626';
+  back=`<path d="M15 56C10 24 33 13 50 13s40 11 35 43l5 46c-10 6-20 2-26-8H36c-6 10-16 14-26 8z" fill="${h}"/>`;
+  front=`<path d="M19 55c-1-27 16-39 33-39s31 12 29 39c-4-14-15-24-34-25-10 4-20 13-28 25z" fill="${h}"/>`+brow(h);
+  acc=`<circle cx="20.5" cy="69" r="2.6" fill="#ffcf3f"/><circle cx="79.5" cy="69" r="2.6" fill="#ffcf3f"/>`;
+  lashes=lash;
+  mouth=`<path d="M44 70q6 6 12 0" stroke="#b03a4a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  body=`<path d="M30 86q20-6 40 0l6 36q-26 8-52 0z" fill="${C.color}"/><path d="M42 86l8 10 8-10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="50" cy="100" r="2.4" fill="#ffcf3f"/>`;
+ }else{
+  const h='#3b2a20';
+  front=`<path d="M20 51C18 26 34 15 50 15s32 11 30 36c-2-10-6-16-12-19-8 5-24 5-34-1-6 4-12 11-14 20z" fill="${h}"/>`+brow(h);
+  beard=`<path d="M24 62c3 24 49 24 52 0-4 14-13 20-26 20s-22-6-26-20z" fill="${h}" opacity=".32"/>`;
+  mouth=`<path d="M44 71q6 5.5 12 0" stroke="#7a2e2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  body=`<path d="M28 86q22-6 44 0l6 36q-28 8-56 0z" fill="${C.color}"/><path d="M41 86l9 9 9-9z" fill="#fff"/>`;
+ }
+ const base=`<ellipse cx="50" cy="129" rx="33" ry="9" fill="${C.dark}"/><ellipse cx="50" cy="125" rx="33" ry="9" fill="${C.color}"/><ellipse cx="50" cy="123.5" rx="25" ry="5" fill="#fff" opacity=".28"/>`;
+ const hands=`<circle cx="27" cy="108" r="6" fill="${skin}"/><circle cx="73" cy="108" r="6" fill="${skin}"/>`;
+ const neck=`<rect x="44" y="78" width="12" height="10" rx="4" fill="${ear}"/>`;
+ const ears=`<circle cx="21" cy="60" r="5.5" fill="${ear}"/><circle cx="79" cy="60" r="5.5" fill="${ear}"/>`;
+ const head=`<circle cx="50" cy="54" r="30" fill="${skin}"/>`;
+ const eyes=`<ellipse cx="39" cy="58" rx="8" ry="10" fill="${ink}"/><ellipse cx="61" cy="58" rx="8" ry="10" fill="${ink}"/><ellipse cx="39" cy="60.5" rx="5.6" ry="6.6" fill="${C.eye}"/><ellipse cx="61" cy="60.5" rx="5.6" ry="6.6" fill="${C.eye}"/><circle cx="42" cy="53.5" r="3.3" fill="#fff"/><circle cx="64" cy="53.5" r="3.3" fill="#fff"/><circle cx="36.5" cy="62.5" r="1.6" fill="#fff"/><circle cx="58.5" cy="62.5" r="1.6" fill="#fff"/>`;
+ const blush=`<ellipse cx="28" cy="69" rx="6" ry="3.6" fill="#ff8fab" opacity=".55"/><ellipse cx="72" cy="69" rx="6" ry="3.6" fill="#ff8fab" opacity=".55"/>`;
+ const nose=`<ellipse cx="50" cy="66" rx="1.8" ry="1.2" fill="#eba58c"/>`;
+ return `<svg viewBox="0 0 100 140" class="ic" aria-label="${C.name}">${base}${back}${body}${hands}${neck}${ears}${head}${beard}${eyes}${lashes}${blush}${nose}${mouth}${front}${acc}</svg>`;
+}
+const av=id=>`<div class="av">${charSVG(id)}</div>`;
+
+/* ================= MAZOS ================= */
+const CATS={
+ sobremi:{label:'SOBRE MÍ',short:'Sobre mí',ic:'heart',color:'#ff6f9c',dark:'#d84a7a'},
+ familia:{label:'FAMILIA',short:'Familia',ic:'house',color:'#ff9f43',dark:'#d97a1e'},
+ imagina:{label:'IMAGINA',short:'Imagina',ic:'star',color:'#9b6bff',dark:'#7647d9'},
+ recuerdos:{label:'RECUERDOS',short:'Recuerdos',ic:'photo',color:'#f2b01e',dark:'#c98f00'},
+ conoces:{label:'¿ME CONOCES?',short:'¿Me conoces?',ic:'search',color:'#2c7be5',dark:'#1d5bb0'},
+ secreto:{label:'SECRETO',short:'Secreto',ic:'lock',color:'#3d3a8c',dark:'#28265e'},
+};
+const DECKS = {
+  sobremi: { label:"SOBRE MÍ", color:"var(--rosa)", cards:[
+"¿Qué es lo que más te gusta de ti mismo/a?",
+"¿Qué te hace sentir muy feliz?",
+"¿Hay algo que te dé un poco de miedo, aunque sea pequeño?",
+"¿Qué haces cuando te sientes triste?",
+"¿Qué te hace reír muchísimo?",
+"¿Alguna vez te has sentido muy orgulloso/a de algo que hiciste? Cuéntamelo.",
+"¿Qué es lo que más te enfada?",
+"¿Cómo te gusta que te consuelen cuando estás triste?",
+"¿Qué cosa te pone muy nervioso/a?",
+"¿Qué haces para sentirte mejor cuando tienes un mal día?",
+"¿Qué te hace sentir seguro/a y tranquilo/a?",
+"Si pudieras regalar un abrazo a alguien ahora mismo, ¿a quién se lo darías?",
+"¿Qué cosa te sorprendió mucho últimamente?",
+"¿Hay algo que te preocupe y no se lo hayas contado a nadie?",
+"¿Qué es lo que más te gusta sentir?",
+"¿Qué haces cuando algo no te sale bien?",
+"¿Qué color crees que tiene la alegría? ¿Y la tristeza?",
+"¿Cuándo fue la última vez que sentiste mucha ternura?",
+"¿Qué es lo que te hace sentir muy valiente?",
+"Si tus emociones fueran animales, ¿qué animal sería tu alegría?",
+"¿Qué te gustaría que los demás entendieran mejor sobre ti?",
+"¿Qué haces cuando ves a alguien triste?",
+"¿Qué cosa pequeña te alegra el día sin que nadie lo sepa?",
+"¿Alguna vez has llorado de la risa? Cuéntamelo.",
+"¿Qué te da vergüenza?",
+"¿Qué te hace sentir especial?",
+"¿Cómo sabes cuando alguien te quiere mucho?",
+"¿Qué es lo que más te calma cuando estás enfadado/a?",
+"¿Qué es lo que más te gusta de sentirte querido/a?",
+"¿Qué te hace sentir agradecido/a?",
+"¿Qué cosa quieres que mamá o papá sepan de ti que nunca les has contado?",
+"¿Qué te da un poco de miedo, pero lo haces igual?",
+"Dime algo que te hace diferente a todos los demás.",
+"¿Qué es lo que más te gusta de ser niño o niña?",
+"¿Cuál es la pregunta que más te gustaría hacerle a un adulto?",
+"¿Qué es lo más valiente que has hecho nunca?",
+"Si pudieras cambiar algo de ti, ¿qué sería? ¿Y qué no cambiarías nunca?",
+"¿Qué crees que se te da muy bien?",
+"¿Qué es algo que te hace sentir mayor?",
+"¿Qué es algo que todavía te hace sentir pequeño/a, y no pasa nada?",
+"¿Qué te gustaría que la gente supiera sobre cómo te sientes a veces?",
+"¿Cuál es tu secreto más bonito?",
+"¿Qué es lo que más te cuesta decir en voz alta?",
+"¿Qué haces cuando necesitas estar un rato tú solo/a?",
+"¿Qué parte de ti crees que se parece más a mamá o a papá?",
+"Si pudieras tener un superpoder solo para ti, ¿cuál sería y para qué lo usarías?",
+"¿Qué es lo que más te gusta de cómo eres por dentro?",
+"¿Hay algo que te gustaría aprender a hacer sin miedo a equivocarte?",
+"¿Qué cosa haces que te hace sentir muy tú?",
+"¿Qué te gustaría que supiéramos de ti que no te hemos preguntado nunca?",
+  ]},
+  familia: { label:"FAMILIA", color:"var(--naranja)", cards:[
+"¿Qué es lo que más te gusta hacer con la familia?",
+"¿Cuál es tu momento favorito del día en casa?",
+"¿Qué es lo que más te gusta de mamá o de papá?",
+"Si pudieras viajar a cualquier sitio con la familia, ¿a dónde irías?",
+"¿Qué cosa te gustaría que hiciéramos juntos más veces?",
+"¿Qué es lo que más te hace reír de la familia?",
+"¿Cuál es tu recuerdo favorito con nosotros?",
+"¿Qué te gustaría que supiéramos de ti que no te hemos preguntado?",
+"¿Qué plan te gustaría hacer este fin de semana?",
+"¿Qué es lo que más te gusta de nuestra casa?",
+"Si pudieras inventar una norma nueva en casa, ¿cuál sería?",
+"¿Qué comida te gustaría que cocináramos juntos?",
+"¿Qué te gustaría enseñarle a mamá o a papá?",
+"¿Qué es lo que más te gusta de las noches en familia?",
+"¿Qué harías si fueras tú quien manda en casa por un día?",
+"¿Qué momento del día te gusta más pasar con nosotros?",
+"¿Qué es lo más bonito que te ha dicho alguien de la familia?",
+"¿Qué te gustaría que hiciéramos para tu próximo cumpleaños?",
+"¿Qué es lo que más te gusta de tus abuelos?",
+"¿Qué cosa divertida hemos hecho juntos que no olvidarás nunca?",
+"Si tuvieras una varita mágica, ¿qué cambiarías en casa?",
+"¿Qué es lo que más te gusta de ser parte de esta familia?",
+"¿Qué te gustaría contarle a mamá o a papá ahora mismo?",
+"¿Cómo crees que podríamos ayudarte más cuando tienes un mal día?",
+"¿Qué te gustaría que hiciéramos juntos que nunca hemos hecho?",
+"¿Qué parte de la casa es tu rincón favorito?",
+"¿Qué te gustaría regalarle a alguien de la familia?",
+"¿Qué cosa crees que hacemos muy bien en familia?",
+"¿Qué canción te recuerda a algún momento con nosotros?",
+"¿Qué es lo primero que harías si tuvieras un día libre con la familia?",
+"Si mañana despertaras siendo mamá o papá por un día, ¿qué harías primero?",
+"¿Quién de la familia te ha enseñado algo que nunca vas a olvidar?",
+"¿Qué es lo que más admiras de alguien de la familia?",
+"Si pudieras pasar un día entero a solas con alguien de la familia, ¿con quién sería y qué haríais?",
+"¿Qué te gustaría que mamá o papá te preguntaran más a menudo?",
+"¿Cuál es la tradición de la familia que más te gusta?",
+"¿Qué crees que piensan mamá y papá de ti?",
+"¿Qué le dirías a tu yo más pequeño sobre esta familia?",
+"¿Qué es lo que más te gustaría que no cambiara nunca en casa?",
+"¿Qué te gustaría que hiciéramos juntos antes de que crezcas más?",
+"¿Cuál es el mejor consejo que te ha dado alguien de la familia?",
+"¿Qué es lo que más te gusta de cómo te cuidamos?",
+"¿Qué te gustaría que supiéramos sobre cómo te sientes en el cole?",
+"Si la familia fuera un equipo, ¿qué papel tendrías tú?",
+"¿Qué harías si pudieras dar un abrazo gigante a toda la familia a la vez?",
+"¿Qué es lo que más te gusta de los findes en casa?",
+"¿Qué te gustaría que hiciéramos antes de dormir?",
+"¿Cuál es el sonido de casa que más te gusta?",
+"¿Qué es lo que te hace sentir que esta es tu casa?",
+"¿Qué te gustaría decirle a alguien de la familia que no le has dicho nunca?",
+"¿Qué crees que te hace parecerte a esta familia?",
+  ]},
+  imagina: { label:"IMAGINA", color:"var(--morado)", cards:[
+"Si pudieras tener un superpoder, ¿cuál elegirías?",
+"Si fueras invisible por un día, ¿qué harías primero?",
+"Si pudieras volar, ¿a dónde irías volando?",
+"Si fueras un animal, ¿cuál serías y por qué?",
+"Si pudieras inventar un dulce nuevo, ¿cómo sería?",
+"Si tuvieras una máquina del tiempo, ¿a qué época irías?",
+"Si pudieras hablar con los animales, ¿a cuál le preguntarías algo primero?",
+"Si fueras un personaje de cuento, ¿cuál serías?",
+"Si pudieras tener una mascota mágica, ¿cómo sería?",
+"Si tuvieras que vivir en otro planeta, ¿cómo sería tu casa allí?",
+"Si pudieras crear tu propio parque de atracciones, ¿qué tendría?",
+"Si fueras el jefe del mundo por un día, ¿qué regla pondrías?",
+"Si pudieras encoger hasta el tamaño de una hormiga, ¿qué harías?",
+"Si tuvieras un barco pirata, ¿a dónde navegarías?",
+"Si pudieras diseñar tu propio videojuego, ¿de qué trataría?",
+"¿Qué te gustaría ser de mayor?",
+"Si pudieras tener cualquier casa del mundo, ¿cómo sería?",
+"Si fueras mago o maga, ¿qué hechizo inventarías?",
+"Si tuvieras un castillo, ¿qué habría dentro?",
+"Si pudieras crear un color nuevo, ¿cómo se llamaría?",
+"Si fueras un robot por un día, ¿qué harías?",
+"Si pudieras ser un superhéroe con un amigo, ¿quién sería tu compañero?",
+"Si vivieras dentro de un cuento, ¿cuál elegirías?",
+"Si pudieras crear un animal nuevo mezclando dos, ¿cuáles mezclarías?",
+"Si tuvieras alas, ¿a dónde volarías primero?",
+"¿Qué sueño te gustaría que se hiciera realidad?",
+"Si tuvieras un jardín mágico, ¿qué plantarías?",
+"Si pudieras construir tu propia nave espacial, ¿a qué planeta irías?",
+"Si tuvieras que elegir un nombre de superhéroe, ¿cuál sería?",
+"Si pudieras tener un amigo o amiga imaginaria, ¿cómo sería?",
+"Si mañana despertaras siendo yo, ¿qué harías primero?",
+"Si pudieras tener un día sin reglas en el cole, ¿qué harías primero?",
+"Si pudieras ser invisible por un día entero, ¿qué harías?",
+"Si fueras superhéroe, ¿cómo te llamarías y cuál sería tu superpoder?",
+"Si pudieras hacer una pregunta al futuro, ¿qué preguntarías?",
+"Si pudieras hablar con el tú de cuando seas mayor, ¿qué le preguntarías?",
+"Si tuvieras que salvar el mundo con un solo objeto, ¿cuál elegirías?",
+"Si pudieras cambiar de tamaño por un día, ¿serías gigante o diminuto/a? ¿Por qué?",
+"Si pudieras vivir un día dentro de tu película favorita, ¿qué harías?",
+"Si tuvieras que inventar un nuevo día de fiesta, ¿cómo se celebraría?",
+"Si pudieras tener un poder solo para ayudar a los demás, ¿cuál sería?",
+"Si fueras el profesor o la profesora por un día, ¿qué enseñarías?",
+"Si pudieras hablar con los animales un solo día, ¿qué le dirías al primero que vieras?",
+"Si pudieras construir una máquina para lo que quisieras, ¿para qué serviría?",
+"Si pudieras regalarle un superpoder a alguien de la familia, ¿a quién y cuál le darías?",
+"Si pudieras vivir un día sin que nadie te viera, ¿qué travesura buena harías?",
+"Si pudieras hacer que un peluche cobrara vida, ¿cuál elegirías y qué haríais juntos?",
+"Si pudieras tener una llave que abre cualquier puerta del mundo, ¿a dónde irías primero?",
+"Si fueras capitán o capitana de un barco, ¿a qué isla navegarías?",
+"Si pudieras cambiar una cosa del mundo con solo desearlo, ¿qué cambiarías?",
+  ]},
+  recuerdos: { label:"RECUERDOS", color:"var(--oro)", cards:[
+"¿Cuál es el recuerdo más bonito que tienes?",
+"¿Cuál fue el día más divertido de tu vida hasta ahora?",
+"¿Te acuerdas de la primera vez que montaste en bici?",
+"¿Cuál ha sido tu cumpleaños favorito?",
+"¿Cuál es la cosa más graciosa que te ha pasado?",
+"¿Recuerdas algún viaje que te haya gustado mucho?",
+"¿Cuál fue el regalo que más te ha gustado recibir?",
+"¿Te acuerdas de algo que aprendiste hace poco y te pareció genial?",
+"¿Cuál ha sido el día en el que más te has reído?",
+"¿Recuerdas alguna vez que ayudaste a alguien? Cuéntamelo.",
+"¿Cuál es el disfraz que más te ha gustado llevar?",
+"¿Te acuerdas de tu primer día de cole?",
+"¿Cuál ha sido la sorpresa que más te ha gustado?",
+"¿Recuerdas alguna canción que te encantaba de más pequeño/a?",
+"¿Cuál es el logro del que más orgulloso/a estás?",
+"¿Te acuerdas de algo bonito que hiciste por otra persona?",
+"¿Cuál ha sido el animal más chulo que has visto de cerca?",
+"¿Recuerdas alguna vez que te sentiste muy valiente?",
+"¿Cuál es la comida más rica que has probado alguna vez?",
+"¿Te acuerdas de alguna vez que te asustaste y luego te reíste de ello?",
+"¿Quién ha sido tu mejor amigo o amiga hasta ahora?",
+"¿Recuerdas algún lugar que te dejó con la boca abierta?",
+"¿Cuál es el juego al que más has jugado este año?",
+"¿Te acuerdas de algo que te costó mucho aprender pero lo conseguiste?",
+"¿Cuál es el cuento que más veces te han leído?",
+"¿Recuerdas alguna vez que lloraste de la risa con alguien?",
+"¿Te acuerdas de un día en el que te sentiste muy escuchado/a?",
+"¿Recuerdas algún momento en que ayudaste a un animal?",
+"¿Cuál ha sido tu excursión favorita?",
+"¿Te acuerdas de algo gracioso que dijiste sin querer?",
+"¿Recuerdas alguna vez que compartiste algo tuyo con alguien?",
+"¿Cuál es el mejor plan que hemos hecho juntos este año?",
+"Cuéntame de la última vez que te reíste tanto que te dolió la barriga.",
+"Cuéntame la travesura más divertida que has hecho.",
+"Cuenta la travesura más divertida que has visto hacer a alguien.",
+"¿Qué cosa aprendiste hace poco que te pareció genial?",
+"¿Cuál es el día que más feliz te ha hecho este año?",
+"¿Qué es lo más bonito que te ha dicho un amigo o amiga?",
+"¿Cuál ha sido la mejor noticia que te han dado?",
+"¿Qué recuerdo te gustaría guardar para siempre?",
+"¿Cuál es la primera vez que te acuerdes de haberte sentido muy orgulloso/a?",
+"¿Qué es algo que antes te daba miedo y ahora ya no?",
+"¿Cuál ha sido el día más especial que has compartido con alguien?",
+"¿Qué es lo mejor que te ha pasado esta semana?",
+"¿Recuerdas alguna vez que ayudaste a alguien sin que te lo pidieran?",
+"¿Cuál es el cumplido que más feliz te ha hecho?",
+"¿Qué es algo pequeño que pasó hace tiempo y todavía recuerdas con una sonrisa?",
+"¿Cuál es el chiste o la broma que más gracia te ha hecho nunca?",
+"¿Recuerdas alguna vez que superaste algo que te costaba mucho?",
+"¿Cuál ha sido el mejor abrazo que te han dado?",
+"¿Qué recuerdo te gustaría que tuviéramos juntos dentro de muchos años?",
+  ]},
+};
+/* ¿Me conoces? — {x} = nombre de la persona, {o} = o/a */
+const ABOUT_PARENT=[
+"¿Cuál es el color favorito de {x}?","¿Cuál es la comida favorita de {x}?","¿Cuántos años tiene {x}?","¿Cuál es la canción favorita de {x}?",
+"¿Qué quería ser {x} de mayor cuando era pequeñ{o}?","¿Cuál es el animal favorito de {x}?","¿Cuál es el postre favorito de {x}?","¿En qué ciudad nació {x}?",
+"¿Cómo se llama el mejor amigo o amiga de {x}?","¿Qué le da miedo a {x}?","¿Cuál es la película favorita de {x}?","¿Qué es lo que más le gusta hacer a {x} un domingo?",
+"¿Cuál es la bebida favorita de {x}?","¿En qué trabaja {x}?","¿A qué jugaba {x} cuando era pequeñ{o}?","¿Qué pone de mal humor a {x}?",
+"¿Cuál es la fruta favorita de {x}?","¿Qué es lo que mejor cocina {x}?","¿Cuál es la estación del año favorita de {x}?","¿Qué deporte le gusta a {x}?",
+"¿Cuál es el número favorito de {x}?","¿Qué es lo que más le hace reír a {x}?","¿Cuál es el lugar favorito del mundo de {x}?","¿Cuál era el dibujo animado favorito de {x} de pequeñ{o}?",
+];
+const COUPLE=[
+"¿Dónde se conocieron mamá y papá?","¿A dónde fueron mamá y papá de viaje de novios?","¿Cuál fue la primera cita de mamá y papá?","¿Quién es más dormilón, mamá o papá?",
+"¿Quién cocina mejor, mamá o papá?","¿Quién dijo «te quiero» primero, mamá o papá?","¿Cuál es la canción especial de mamá y papá?","¿Quién es mayor, mamá o papá?",
+"¿Quién se enfada antes, mamá o papá?","¿Quién canta peor en la ducha, mamá o papá?","¿En qué año se conocieron mamá y papá?","¿Quién conduce cuando nos vamos de viaje?",
+];
+const ABOUT_KID=[
+"¿Cuál es el color favorito de {x}?","¿Cuál es la comida favorita de {x}?","¿Cómo se llama el peluche favorito de {x}?","¿Cómo se llama el mejor amigo o amiga de {x}?",
+"¿Cuáles son los dibujos favoritos de {x}?","¿Qué quiere ser {x} de mayor?","¿Cuál es la canción favorita de {x}?","¿Cuál es el animal favorito de {x}?",
+"¿Qué es lo que más miedo le da a {x}?","¿A qué le gusta jugar a {x} en el recreo?","¿Cómo se llama la profe de {x}?","¿Cuál es la fruta favorita de {x}?",
+"¿Qué comida no soporta {x}?","¿Cuál es el cuento favorito de {x}?","¿Cuál es el juguete favorito de {x} ahora mismo?","¿Qué hace {x} cuando se aburre?",
+"¿Qué es lo que más le hace reír a {x}?","¿Cuál es el postre favorito de {x}?","¿Cuál es el lugar favorito de {x}?","¿Qué superpoder le gustaría tener a {x}?",
+"¿Cuál es el momento favorito del día de {x}?","¿De qué se disfrazaría {x} ahora mismo?",
+];
+/* Ideas opcionales para la pregunta secreta (la pregunta es libre) */
+const SECRET_KID=[
+"¿Cuál es la última travesura que hiciste y nadie sabe todavía?","¿Alguna vez has hecho como que dormías cuando estabas despierta?",
+"¿Qué es lo que menos te gusta que hagan mamá o papá?","¿Alguna vez has escondido algo para que no lo encontráramos?",
+"¿Alguna vez has echado la culpa a otro de algo que hiciste tú?","¿Qué es lo que más miedo te da por las noches?",
+"¿Qué deseo pedirías si nadie se fuera a enterar nunca?","¿Alguna vez te has comido algo a escondidas? ¿Qué era?",
+"¿Qué es lo más bonito que piensas de mamá o papá y nunca les has dicho?","¿Qué haces cuando nadie te está mirando?",
+"¿Qué secreto le contarías a tu peluche favorito?","¿Quién es tu mejor amigo o amiga del cole, de verdad de la buena?",
+];
+const SECRET_ADULT=[
+"¿Qué fue lo primero que pensaste cuando conociste a {a}?","¿Cuál fue la travesura más gorda que hiciste de pequeñ{o}?",
+"¿Qué es lo que más te costó cuando {k} era bebé?","¿Alguna vez te has comido a escondidas algo que era de {k}?",
+"¿Qué es lo que más te gusta de {a} y casi nunca le dices?","¿Qué manía tienes que crees que nadie ha notado?",
+"¿Qué canción cantas cuando estás sol{o}?","¿Qué es lo último que te ha hecho llorar de emoción?",
+"¿Cuál fue tu peor nota en el cole y qué pasó en casa?","¿Qué cosa hacías de pequeñ{o} que ahora le prohíbes a {k}?",
+];
+
+/* ================= CASILLAS ================= */
+const SP={
+ beso:{ic:'lips',label:'BESO +2',title:'¡Beso volador!',desc:'{p} elige a quién darle un beso… ¡y esa persona avanza 2 casillas!',color:'#ff5d8f',fx:{kiss:1}},
+ baile:{ic:'notes',label:'BAILE BOBO',title:'¡Baile bobo!',desc:'{p} tiene que bailar de la forma más ridícula posible. Los demás deciden si ha superado el reto.',color:'#c94fd6',fx:{judge:{pass:2,fail:-1,yes:'¡Reto superado! +2',no:'No ha colado −1'}}},
+ cosq:{ic:'feather',label:'COSQUILLAS',title:'¡Cosquillas malditas!',desc:'Todos le hacen cosquillas a {p}. Si se ríe, los demás avanzan 1 casilla. Si aguanta sin reírse, avanza {p}.',color:'#ff7a45',fx:{tickle:1}},
+ foca:{ic:'mic',label:'CANTA LA FOCA',title:'¡Canta la foca!',desc:'{p} canta la primera canción que se le ocurra… o se la inventa. Los demás deciden si se lo ha ganado.',color:'#1fa3c4',fx:{judge:{pass:2,fail:0,yes:'¡Bravo! +2',no:'No ha cantado'}}},
+ otra:{ic:'dice',label:'TIRA OTRA VEZ',title:'¡Tira otra vez!',desc:'¡Qué suerte! {p} vuelve a tirar el dado.',color:'#27b36a',fx:{again:1}},
+ suerte:{ic:'clover',label:'SUERTE +4',title:'¡Casilla de la suerte!',desc:'¡{p} avanza 4 casillas de golpe!',color:'#27b36a',fx:{move:4}},
+ salva:{ic:'buoy',label:'SALVAVIDAS',title:'¡Carta Salvavidas!',desc:'{p} se guarda una carta Salvavidas: le libra de responder un Secreto.',color:'#1fa3c4',fx:{life:1}},
+ traspie:{ic:'back',label:'TRASPIÉ −3',title:'¡Vaya traspié!',desc:'{p} resbala con una piel de plátano y retrocede 3 casillas.',color:'#e8505b',fx:{move:-3}},
+ salida:{ic:'flag',label:'SALIDA · META',color:'#13968c'},
+ descanso:{ic:'moon',label:'SIESTA',title:'Casilla de la siesta',desc:'{p} se echa una siestecita y pierde el próximo turno.',color:'#6f7f98',fx:{skip:1}},
+ isla:{ic:'palm',label:'ISLA SALVAVIDAS',title:'¡Isla del Salvavidas!',desc:'{p} encuentra una carta Salvavidas en la isla. ¡A guardarla bien!',color:'#1fa3c4',fx:{life:1}},
+ vuelve:{ic:'whirl',label:'¡A LA SALIDA!',title:'¡Remolino!',desc:'Un remolino se lleva a {p}… ¡de vuelta a la casilla de Salida!',color:'#e8505b',fx:{toStart:1}},
+};
+const c=k=>({t:'cat',k}), s=k=>({t:'sp',k}), k_=k=>({t:'corner',k});
+const TILES=[
+ k_('salida'),c('sobremi'),c('conoces'),c('familia'),s('beso'),c('imagina'),c('secreto'),c('recuerdos'),s('baile'),c('conoces'),
+ k_('descanso'),c('sobremi'),c('familia'),s('otra'),c('imagina'),c('conoces'),s('foca'),c('secreto'),c('recuerdos'),c('sobremi'),
+ k_('isla'),c('familia'),s('cosq'),c('imagina'),c('conoces'),s('suerte'),c('recuerdos'),s('salva'),c('secreto'),c('sobremi'),
+ k_('vuelve'),c('imagina'),s('cosq'),c('familia'),s('traspie'),c('conoces'),c('recuerdos'),c('secreto'),c('sobremi'),c('familia'),
+];
+const meta=i=>{const t=TILES[i];if(t.t==='cat'){const C=CATS[t.k];return{ic:C.ic,label:C.label,color:C.color}}const S=SP[t.k];return{ic:S.ic,label:S.label,color:S.color}};
+function gpos(i){
+ if(i===0)return{r:11,c:11,side:'corner'};
+ if(i<10)return{r:11,c:11-i,side:'bottom'};
+ if(i===10)return{r:11,c:1,side:'corner'};
+ if(i<20)return{r:11-(i-10),c:1,side:'left'};
+ if(i===20)return{r:1,c:1,side:'corner'};
+ if(i<30)return{r:1,c:1+(i-20),side:'top'};
+ if(i===30)return{r:1,c:11,side:'corner'};
+ return{r:1+(i-30),c:11,side:'right'};
+}
+function center(i){const p=gpos(i);const f=v=>v===1?.8:v===11?11.4:v+.1;return{x:f(p.c)/12.2*100,y:f(p.r)/12.2*100}}
+
+function buildBoard(){
+ const g=$('#grid');let h='';
+ TILES.forEach((t,i)=>{
+  const p=gpos(i),m=meta(i);
+  const rot={bottom:'0deg',left:'90deg',top:'0deg',right:'-90deg',corner:'0deg'}[p.side];
+  const cls='tile '+p.side+(t.t==='corner'?' corner':t.t==='sp'?' sp':'');
+  h+=`<div class="${cls}" id="t${i}" style="grid-row:${p.r};grid-column:${p.c};--tc:${m.color};--rot:${rot}"><div class="ti">${t.t==='corner'?'':'<div class="band"></div>'}<div class="ico">${icon(m.ic)}</div><div class="lbl">${m.label}</div>${t.t==='corner'?'':`<div class="num">${i}</div>`}</div></div>`;
+ });
+ h+=`<div id="center"><div class="c-logo">CUÉNT<span>A</span>ME</div><div class="c-sub">El juego para conocernos</div><div class="piles">${Object.keys(CATS).map(k=>`<div class="pile" id="pile-${k}" style="--pc:${CATS[k].color};--pcd:${CATS[k].dark}"><div class="md">${icon(CATS[k].ic)}</div><div class="pl">${CATS[k].short}</div></div>`).join('')}</div></div>`;
+ g.innerHTML=h;
+ const leg=Object.values(CATS).map(C=>`<span><i style="background:${C.color}">${icon(C.ic)}</i>${C.short}</span>`).join('')+`<span><i style="background:#27b36a">${icon('clover')}</i>Especial</span>`;
+ $('#mini-legend').innerHTML=leg;$('#legend').innerHTML=leg;
+}
+
+/* ================= DADO 3D ================= */
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function buildDice(){let h='';for(let n=1;n<=6;n++){h+=`<div class="dface f${n}">`;for(let k=0;k<9;k++)h+=PIPS[n].includes(k)?`<span class="pip${n===1?' red':''}"></span>`:'<span></span>';h+='</div>'}$('#cube').innerHTML=h}
+const FACE={1:[0,0],2:[90,0],3:[0,-90],4:[0,90],5:[-90,0],6:[0,180]};
+
+/* ================= SONIDO (todo sintetizado) ================= */
+let ac=null,mus=null,fx=null,musicOn=true,sfxOn=true,timer=null,nt=0,ni=0,noise=null;
+function audio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();const m=ac.createGain();m.connect(ac.destination);mus=ac.createGain();mus.gain.value=0;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;mus.connect(lp);lp.connect(m);const dl=ac.createDelay();dl.delayTime.value=.36;const fb=ac.createGain();fb.gain.value=.28;lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(m);fx=ac.createGain();fx.gain.value=.9;fx.connect(m)}
+const mtof=n=>440*Math.pow(2,(n-69)/12);
+function bell(f,t,v,d,out){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain();o.type='sine';o.frequency.value=f;o2.type='triangle';o2.frequency.value=f*2;g2.gain.value=.22;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(out||mus);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}
+const PROG=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+const MEL=[[0,4,7,4,12,7,4,7],[0,4,7,4,9,7,4,7],[0,4,7,4,12,9,7,4],[0,4,7,11,7,4,2,4]];
+function sched(){while(nt<ac.currentTime+.6){const bar=Math.floor(ni/8)%4,p=ni%8,ch=PROG[bar];const n=ch[0]+12+(MEL[bar][p]);bell(mtof(n),nt,p===0?.14:.09,1.5);if(p===0)bell(mtof(ch[0]-12),nt,.11,3);if(p===4)bell(mtof(ch[1]),nt,.05,2.2);nt+=.34;ni++}}
+function music(){audio();if(ac.state==='suspended')ac.resume();if(!timer){nt=ac.currentTime+.1;timer=setInterval(sched,120)}mus.gain.setTargetAtTime(musicOn?.55:0,ac.currentTime,.8)}
+function tone(f,t,d,type,v,to){if(!sfxOn||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(fx);o.start(t);o.stop(t+d+.02)}
+function nz(t,d,f,q,v,to){if(!sfxOn||!ac)return;if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.6,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=ac.createBufferSource();s.buffer=noise;const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+d);b.Q.value=q;const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(g);g.connect(fx);s.start(t);s.stop(t+d)}
+const SFX={
+ dice(){if(!ac)return;const t=ac.currentTime;for(let i=0;i<11;i++)nz(t+i*.085+Math.random()*.03,.05,2200+Math.random()*1800,4,.6)},
+ step(){if(!ac)return;tone(620,ac.currentTime,.09,'triangle',.18,520)},
+ flip(){if(!ac)return;nz(ac.currentTime,.35,700,1.2,.5,3200)},
+ card(){if(!ac)return;tone(880,ac.currentTime,.18,'sine',.12)},
+ good(){if(!ac)return;const t=ac.currentTime;[523,659,784,1047].forEach((f,i)=>sfxOn&&bell(f,t+i*.09,.12,.6,fx))},
+ bad(){if(!ac)return;tone(392,ac.currentTime,.35,'triangle',.18,262)},
+ secret(){if(!ac)return;const t=ac.currentTime;[196,233,294,349].forEach((f,i)=>sfxOn&&bell(f,t+i*.16,.1,1.6,fx))},
+ win(){if(!ac)return;const t=ac.currentTime;[523,659,784,1047,784,1047,1319].forEach((f,i)=>sfxOn&&bell(f,t+i*.13,.13,.9,fx))},
+};
+
+/* ================= ESTADO ================= */
+let selected=['emma','mama','papa'];
+let G=null;
+const cur=()=>G.players[G.turn];
+
+/* ================= PANTALLAS Y FOCO ================= */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$('#'+id).classList.add('active');refocus()}
+let navs=[],ni2=0;
+function refocus(){
+ const ovs=[...document.querySelectorAll('.ov.active')];
+ const scope=ovs.length?ovs[ovs.length-1]:document.querySelector('.screen.active');
+ navs=[...scope.querySelectorAll('.nav')].filter(e=>e.offsetParent!==null&&!e.disabled);
+ navs.forEach(e=>e.classList.remove('focused'));
+ const pref=navs.findIndex(e=>e.dataset.pref);ni2=pref>=0?pref:0;
+ if(navs[ni2])navs[ni2].classList.add('focused');
+}
+function moveFocus(d){if(!navs.length)return;navs[ni2].classList.remove('focused');ni2=(ni2+d+navs.length)%navs.length;navs[ni2].classList.add('focused')}
+document.addEventListener('keydown',e=>{
+ if(['ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();moveFocus(-1)}
+ else if(['ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();moveFocus(1)}
+ else if(e.key==='Enter'||e.key===' '){e.preventDefault();const el=navs[ni2];if(el&&!el.disabled)el.click()}
+});
+document.addEventListener('mouseover',e=>{const el=e.target.closest('.nav');if(el&&navs.includes(el)&&navs[ni2]!==el){navs.forEach(n=>n.classList.remove('focused'));ni2=navs.indexOf(el);el.classList.add('focused')}});
+function openOv(id){$('#'+id).classList.add('active');refocus()}
+function closeOv(){document.querySelectorAll('.ov.active').forEach(o=>o.classList.remove('active'))}
+
+let tt=null;
+function toast(msg,id){const t=$('#toast');t.innerHTML=(id?av(id):'')+`<span>${msg}</span>`;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ================= PORTADA Y SELECCIÓN ================= */
+function renderSetup(){
+ $('#nums').innerHTML=[1,2,3].map(n=>`<button class="nb nav${selected.length===n?' on':''}" data-n="${n}">${n}</button>`).join('');
+ $('#chars').innerHTML=ORDER.map(id=>{const C=CHARS[id];return `<button class="ch nav${selected.includes(id)?' on':''}" data-id="${id}" style="--pc:${C.color}"><span class="tick">✓</span>${av(id)}<b>${C.name}</b><small>${C.desc}</small></button>`}).join('');
+ document.querySelectorAll('.nb').forEach(b=>b.onclick=()=>{selected=ORDER.slice(0,+b.dataset.n);renderSetup();keepFocus('.nb[data-n="'+b.dataset.n+'"]')});
+ document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(selected.includes(id)){if(selected.length>1)selected=selected.filter(x=>x!==id)}else selected.push(id);renderSetup();keepFocus('.ch[data-id="'+id+'"]')});
+}
+function keepFocus(sel){refocus();const el=$(sel);const i=navs.indexOf(el);if(i>=0){navs[ni2].classList.remove('focused');ni2=i;el.classList.add('focused')}}
+
+/* ================= PARTIDA ================= */
+function newGame(){
+ const ids=ORDER.filter(id=>selected.includes(id));
+ G={players:ids.map(id=>({id,name:CHARS[id].name,adult:CHARS[id].adult,pos:0,life:0,skip:false})),turn:0,busy:false,over:false,seen:Object.fromEntries(ids.map(id=>[id,new Set()])),rx:0,ry:0,picking:false};
+ $('#pawns').innerHTML=G.players.map(p=>`<div class="pawn" id="pw-${p.id}"><div class="hop">${charSVG(p.id)}</div></div>`).join('');
+ place();renderPlayers();renderTurn();show('s-game');music();
+ setTimeout(()=>toast(`¡Empieza ${cur().name}!`,cur().id),400);
+}
+function place(){
+ const groups={};G.players.forEach(p=>{const k=p.pos%40;(groups[k]=groups[k]||[]).push(p.id)});
+ G.players.forEach(p=>{const k=p.pos%40,g=groups[k],i=g.indexOf(p.id),n=g.length,c0=center(k);const off=(i-(n-1)/2)*2.6;const el=$('#pw-'+p.id);el.style.left=(c0.x+off)+'%';el.style.top=(c0.y+1.4+(n>1&&i===1?-1.2:0))+'%';el.classList.toggle('on',G.players[G.turn]===p&&!G.over)});
+}
+function hop(id){const h=$('#pw-'+id+' .hop');h.classList.remove('go');void h.offsetWidth;h.classList.add('go')}
+function renderPlayers(){
+ $('#plist').innerHTML=G.players.map((p,i)=>`<div class="pc${i===G.turn?' on':''}" style="--pc:${CHARS[p.id].color}">${av(p.id)}<div><b>${p.name}</b><small>${p.pos>=40?'¡En la meta!':p.pos===0?'En la Salida':'Casilla '+p.pos}</small><div class="chips">${p.life?`<span class="chip"><i>${icon('buoy')}</i>×${p.life}</span>`:''}${p.skip?`<span class="chip zz">Siesta</span>`:''}</div></div></div>`).join('');
+}
+function renderTurn(){const p=cur();const C=CHARS[p.id];$('#turn').style.setProperty('--pc',C.color);$('#turn').innerHTML=`${av(p.id)}<small>Turno de</small><b>${p.name}</b>`;place()}
+function lit(i){const t=$('#t'+i);t.classList.remove('lit');void t.offsetWidth;t.classList.add('lit')}
+
+function roll(){
+ if(G.busy||G.over)return;G.busy=true;$('#b-roll').disabled=true;
+ const p=cur(),n=1+Math.floor(Math.random()*6),f=FACE[n];
+ G.rx=Math.round((G.rx+720+(Math.random()<.5?360:0))/360)*360;G.ry=Math.round((G.ry+720)/360)*360;
+ $('#cube').style.transform=`rotateX(${G.rx+f[0]}deg) rotateY(${G.ry+f[1]}deg)`;
+ const ds=$('#dscene');ds.classList.remove('roll');void ds.offsetWidth;ds.classList.add('roll');SFX.dice();
+ setTimeout(()=>{toast(`${p.name} saca un ${n}`,p.id);setTimeout(()=>steps(p,n,()=>resolve(p)),350)},1200);
+}
+function steps(p,n,done){let left=n;const tick=()=>{if(left<=0)return done();p.pos++;left--;SFX.step();place();hop(p.id);renderPlayers();if(p.pos>=40)return setTimeout(()=>win(p),500);setTimeout(tick,300)};tick()}
+function back(p,n,done){let left=n;const tick=()=>{if(left<=0||p.pos<=0)return done();p.pos--;left--;SFX.step();place();hop(p.id);renderPlayers();setTimeout(tick,300)};tick()}
+function resolve(p){
+ const i=p.pos%40,t=TILES[i];lit(i);
+ setTimeout(()=>{
+  if(t.t==='cat')t.k==='secreto'?openSecret(p):openChoice(p,t.k);
+  else if(t.k==='salida')endTurn();
+  else openSpecial(p,t.k);
+ },450);
+}
+function endTurn(again){
+ closeOv();if(G.over)return;
+ if(!again)G.turn=(G.turn+1)%G.players.length;
+ let guard=0;
+ while(cur().skip&&guard<4){const p=cur();p.skip=false;toast(`${p.name} está en plena siesta y pierde este turno`,p.id);if(G.players.length>1)G.turn=(G.turn+1)%G.players.length;guard++}
+ G.busy=false;G.picking=false;renderPlayers();renderTurn();$('#b-roll').disabled=false;refocus();
+}
+const who=(sel,p)=>{const el=$(sel);el.style.setProperty('--pc',CHARS[p.id].color);el.innerHTML=av(p.id)+`<span>Turno de ${p.name}</span>`};
+const backHTML=C=>`<div class="md">${icon(C.ic)}</div><div class="br">CUÉNTAME</div><div class="ct">${C.label}</div>`;
+const deco=()=>`<span class="deco d1">${STAR}</span><span class="deco d2">${HEART}</span><span class="deco d3">${HEART}</span><span class="deco d4">${STAR}</span>`;
+const esc=s=>s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+/* ---- elegir 1 de 5 cartas ---- */
+const nm=id=>CHARS[id].name;
+const lo=id=>id==='emma'?KID:nm(id).toLowerCase();
+const fill=(t,id)=>t.replaceAll('{x}',lo(id)).replaceAll('{o}',id==='mama'?'a':'o').replaceAll('{k}',KID);
+/* personas presentes de las que se puede preguntar: los otros jugadores o, si juega uno solo, el resto de la familia */
+function othersOf(p){const o=G.players.filter(x=>x!==p).map(x=>x.id);return o.length?o:ORDER.filter(id=>id!==p.id)}
+function cardList(p,cat){
+ if(cat!=='conoces')return DECKS[cat].cards.map(t=>({t}));
+ const out=[],subs=othersOf(p);
+ subs.forEach(id=>(id==='emma'?ABOUT_KID:ABOUT_PARENT).forEach(t=>out.push({t:fill(t,id),sub:[id]})));
+ if(!p.adult&&subs.some(id=>id!=='emma'))COUPLE.forEach(t=>out.push({t,sub:['mama','papa']}));
+ return out;
+}
+/* 5 cartas que este jugador todavía no ha respondido en esta partida */
+function draw(p,cat,n){
+ const all=cardList(p,cat),seen=G.seen[p.id];
+ let pool=all.filter(x=>!seen.has(x.t));if(pool.length<n)pool=all;
+ const out=[];while(out.length<n&&out.length<pool.length){const x=pool[Math.floor(Math.random()*pool.length)];if(!out.includes(x))out.push(x)}return out;
+}
+function glow(cat){const pile=$('#pile-'+cat);pile.classList.remove('glow');void pile.offsetWidth;pile.classList.add('glow')}
+function openChoice(p,cat){
+ G.picking=false;const C=CATS[cat];glow(cat);
+ who('#card-who',p);$('#card-t').textContent=cat==='conoces'?`¿Cuánto conoces a tu familia? Elige una carta`:`Elige una carta de ${C.short}`;
+ $('#card-h').textContent='Muévete con las flechas y pulsa OK, o haz clic en una carta';$('#card-acts').innerHTML='';
+ const big=$('#bigcard');big.style.display='none';big.classList.remove('flipped','zoom');
+ const fan=$('#fan');fan.style.display='block';
+ G.hand=draw(p,cat,5);
+ fan.innerHTML=G.hand.map((x,k)=>{const d=k-2;return `<div class="gcard nav deal" data-i="${k}" style="--cc:${C.color};--r:${d*8}deg;--tx:${d*10.5}vw;--ty:${d*d*1.1}vh;animation-delay:${k*.07}s"><div class="face cback">${backHTML(C)}</div></div>`}).join('');
+ fan.querySelectorAll('.gcard').forEach(el=>el.onclick=()=>pick(p,cat,G.hand[+el.dataset.i],el));
+ openOv('ov-card');SFX.card();
+}
+function pick(p,cat,card,el){
+ if(G.picking)return;G.picking=true;G.seen[p.id].add(card.t);SFX.card();
+ const C=CATS[cat];
+ [...$('#fan').children].forEach(x=>{x.classList.remove('nav','focused');x.classList.add(x===el?'picked':'away')});
+ setTimeout(()=>{
+  $('#fan').style.display='none';
+  const big=$('#bigcard');big.style.setProperty('--cc',C.color);
+  $('#big-back').innerHTML=backHTML(C);
+  const about=card.sub?`<div class="about">${card.sub.map(av).join('')}<span>Sobre ${card.sub.map(lo).join(' y ')}</span></div>`:'';
+  $('#big-front').innerHTML=`${deco()}<div class="pill"><i>${icon(C.ic)}</i>${C.label}</div>${about}<div class="q">${esc(card.t)}</div><div class="foot">Cuéntame ♡</div>`;
+  big.style.display='block';big.classList.add('zoom');
+  setTimeout(()=>{big.classList.add('flipped');SFX.flip()},380);
+  if(cat==='conoces'){
+   const judges=card.sub.length>1?'Mamá y papá dicen':nm(card.sub[0])+' dice';
+   $('#card-t').textContent=`${p.name}, ¿te lo sabes?`;
+   $('#card-h').textContent=`${judges} si la respuesta es correcta.`;
+   $('#card-acts').innerHTML='<button class="btn primary nav" id="b-ok">¡Acertó! +1</button><button class="btn nav" id="b-ko">Falló</button>';
+   $('#b-ok').onclick=()=>{closeOv();SFX.good();toast(`¡${p.name} conoce muy bien a su familia!`,p.id);setTimeout(()=>steps(p,1,()=>resolve(p)),300)};
+   $('#b-ko').onclick=()=>{SFX.bad();endTurn()};
+  }else{
+   $('#card-t').textContent=p.adult?`${p.name} responde`:`${p.name}, cuéntanos…`;
+   $('#card-h').textContent=p.adult?`Antes de que ${p.name} responda, ¡que ${KID} intente adivinar la respuesta!`:'Tómate tu tiempo. Aquí no hay respuestas buenas ni malas.';
+   $('#card-acts').innerHTML='<button class="btn primary nav" id="b-done">¡Respondida!</button>';
+   $('#b-done').onclick=()=>{SFX.good();endTurn()};
+  }
+  refocus();
+ },500);
+}
+
+/* ---- casillas especiales ---- */
+function openSpecial(p,key){
+ const S=SP[key],desc=S.desc.replaceAll('{p}',p.name);
+ who('#sp-who',p);
+ const card=$('#spcard');card.style.setProperty('--cc',S.color);card.classList.remove('flipped','zoom');void card.offsetWidth;
+ $('#sp-back').innerHTML=`<div class="md">${icon(S.ic)}</div><div class="br">CUÉNTAME</div><div class="ct">CASILLA ESPECIAL</div>`;
+ $('#sp-front').innerHTML=`${deco()}<div class="pill"><i>${icon(S.ic)}</i>${S.label}</div><div class="sp-ico">${icon(S.ic)}</div><div class="sp-t">${S.title}</div><div class="q small">${esc(desc)}</div><div style="flex:1"></div><div class="foot">Cuéntame ♡</div>`;
+ card.classList.add('zoom');
+ const f=S.fx,bad=f.move<0||f.toStart||f.skip;
+ setTimeout(()=>{card.classList.add('flipped');SFX.flip();setTimeout(()=>bad?SFX.bad():SFX.good(),400)},420);
+ const a=$('#sp-acts'),others=G.players.filter(x=>x!==p);
+ if(f.judge){
+  a.innerHTML=`<button class="btn primary nav" id="b-yes">${f.judge.yes}</button><button class="btn nav" id="b-no">${f.judge.no}</button>`;
+  $('#b-yes').onclick=()=>{closeOv();SFX.good();setTimeout(()=>steps(p,f.judge.pass,()=>resolve(p)),250)};
+  $('#b-no').onclick=()=>{closeOv();SFX.bad();f.judge.fail<0?back(p,-f.judge.fail,()=>endTurn()):endTurn()};
+ }else if(f.kiss){
+  a.innerHTML=others.length?others.map(o=>`<button class="pick nav" data-k="${o.id}">${av(o.id)}Beso a ${o.name}</button>`).join(''):'<button class="btn primary nav" id="b-kiss">¡Beso dado! +2</button>';
+  a.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const o=G.players.find(x=>x.id===b.dataset.k);closeOv();SFX.good();toast(`${o.name} recibe el beso y avanza 2`,o.id);setTimeout(()=>steps(o,2,()=>endTurn()),400)});
+  if($('#b-kiss'))$('#b-kiss').onclick=()=>{closeOv();SFX.good();setTimeout(()=>steps(p,2,()=>resolve(p)),250)};
+ }else if(f.tickle){
+  a.innerHTML=`<button class="btn nav" id="b-laugh">¡Se ha reído!</button><button class="btn primary nav" id="b-hold">¡Ha aguantado! +1</button>`;
+  $('#b-laugh').onclick=()=>{closeOv();SFX.bad();if(!others.length){toast(`${p.name} se ha reído… ¡se queda donde está!`,p.id);return endTurn()}toast(`¡${p.name} se ha reído! Los demás avanzan 1`,p.id);chain(others.slice(),()=>endTurn())};
+  $('#b-hold').onclick=()=>{closeOv();SFX.good();setTimeout(()=>steps(p,1,()=>resolve(p)),250)};
+ }else{
+  a.innerHTML='<button class="btn primary nav" id="b-sp">Continuar</button>';
+  $('#b-sp').onclick=()=>apply(p,f);
+ }
+ openOv('ov-special');
+}
+/* mueve 1 casilla a cada jugador de la lista, uno detrás de otro */
+function chain(list,done){if(!list.length||G.over)return done();const o=list.shift();setTimeout(()=>steps(o,1,()=>chain(list,done)),300)}
+function apply(p,f){
+ closeOv();
+ if(f.move>0)setTimeout(()=>steps(p,f.move,()=>resolve(p)),250);
+ else if(f.move<0)back(p,-f.move,()=>endTurn());
+ else if(f.again){toast(`${p.name} tira otra vez`,p.id);endTurn(true)}
+ else if(f.life){p.life+=f.life;renderPlayers();toast(`${p.name} guarda una carta Salvavidas`,p.id);endTurn()}
+ else if(f.skip){p.skip=true;renderPlayers();endTurn()}
+ else if(f.toStart){const el=$('#pw-'+p.id);el.classList.add('warp');p.pos=0;place();renderPlayers();setTimeout(()=>{el.classList.remove('warp');endTurn()},900)}
+ else endTurn();
+}
+
+/* ---- SECRETO: pregunta libre, en voz alta, de los demás ---- */
+function openSecret(p){glow('secreto');SFX.secret();G.sec={from:p,target:p};secStep('intro');openOv('ov-secret')}
+function askersText(t){const o=othersOf(t);return o.length===1?nm(o[0]):o.slice(0,-1).map(nm).join(', ')+' y '+nm(o[o.length-1])}
+function secStep(step){
+ const S=G.sec,box=$('#sec-box');let h='';
+ const pc=id=>CHARS[id].color;
+ if(step==='intro'){
+  h=`<div class="who" style="--pc:${pc(S.from.id)}">${av(S.from.id)}<span>Turno de ${S.from.name}</span></div><div class="sec-ico">${icon('lock')}</div><h2 class="ov-t">¡Casilla Secreto!</h2><p class="sec-p">${askersText(S.from)} le harán a ${S.from.name} una pregunta en voz alta, la que quieran. Y solo vale responder <b>con la verdad</b>.${S.from.life?` ${S.from.name} tiene ${S.from.life} carta${S.from.life>1?'s':''} Salvavidas.`:''}</p><div class="acts">${S.from.life?`<button class="btn nav" id="sx-use">Usar Salvavidas</button>`:''}<button class="btn primary nav" id="sx-ok" data-pref="1">Acepto el reto</button></div>`;
+ }else if(step==='redirect'){
+  const others=G.players.filter(x=>x!==S.from);
+  h=`<div class="sec-ico" style="color:#5fd3ef">${icon('buoy')}</div><h2 class="ov-t">¡${S.from.name} se salva!</h2>`+(others.length?`<p class="sec-p">¿Quién responde al Secreto en su lugar?</p><div class="picks">${others.map(o=>`<button class="pick nav" data-t="${o.id}">${av(o.id)}${o.name}</button>`).join('')}</div>`:`<p class="sec-p">Como juega solo, se libra del Secreto esta vez.</p><div class="acts"><button class="btn primary nav" id="sx-free">Continuar</button></div>`);
+ }else if(step==='ask'){
+  const C=CATS.secreto,askers=othersOf(S.target);
+  h=`<div class="gcard big zoom" style="--cc:${C.color}"><div class="face cfront">${deco()}<div class="pill"><i>${icon('lock')}</i>SECRETO</div><div class="about" style="margin-top:6%">${askers.map(av).join('')}<span>preguntan a</span>${av(S.target.id)}</div><div class="q">${askersText(S.target)}, ¡haced vuestra pregunta secreta a ${S.target.name}!</div><div class="foot">Solo vale la verdad ♡</div></div></div><p class="ov-h" id="sx-idea"></p><div class="acts"><button class="btn nav" id="sx-hint">¿Sin ideas?</button><button class="btn primary nav" id="sx-done" data-pref="1">Dicho, ¡y es verdad!</button></div>`;
+ }
+ box.innerHTML=h;
+ const b=id=>$(id);
+ if(b('#sx-use'))b('#sx-use').onclick=()=>{S.from.life--;renderPlayers();SFX.good();secStep('redirect')};
+ if(b('#sx-ok'))b('#sx-ok').onclick=()=>{SFX.flip();secStep('ask')};
+ if(b('#sx-free'))b('#sx-free').onclick=()=>endTurn();
+ box.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{S.target=G.players.find(pl=>pl.id===x.dataset.t);toast(`${S.target.name} responde en lugar de ${S.from.name}`,S.target.id);SFX.flip();secStep('ask')});
+ if(b('#sx-hint'))b('#sx-hint').onclick=()=>{const t=S.target,deck=t.adult?SECRET_ADULT:SECRET_KID;const q=deck[Math.floor(Math.random()*deck.length)].replaceAll('{a}',t.id==='mama'?'papá':'mamá').replaceAll('{k}',KID).replaceAll('{o}',t.id==='mama'?'a':'o');$('#sx-idea').textContent='Una idea: '+q;SFX.card()};
+ if(b('#sx-done'))b('#sx-done').onclick=()=>{SFX.good();endTurn()};
+ refocus();
+}
+
+/* ---- Atrás del mando y pausa (app de Android TV) ---- */
+window.cuentameBack=()=>{
+ const scr=document.querySelector('.screen.active').id;
+ if(document.querySelector('.ov.active'))return true;
+ if(scr==='s-home'){if(window.Android)Android.exit();return false}
+ show('s-home');return true;
+};
+window.cuentamePause=()=>{if(ac)ac.suspend()};
+window.cuentameResume=()=>{if(ac&&musicOn)ac.resume()};
+
+/* ---- meta ---- */
+function win(p){
+ G.over=true;closeOv();SFX.win();place();
+ $('#win-av').innerHTML=charSVG(p.id);
+ $('#win-t').textContent=`¡${p.name} llega a la meta!`;
+ $('#win-s').textContent=G.players.length>1?'Ha dado la vuelta completa al tablero. ¡Enhorabuena a todos por compartir tanto!':'Has dado la vuelta completa al tablero. ¡Enhorabuena!';
+ $('#rank').innerHTML=G.players.length>1?[...G.players].sort((a,b)=>b.pos-a.pos).map((x,i)=>`<span>${av(x.id)}${i+1}º ${x.name}</span>`).join(''):'';
+ show('s-win');confetti();
+}
+function confetti(){const cols=['#ff6f9c','#ff9f43','#9b6bff','#f2b01e','#3d3a8c','#2fbfb2','#fff'];$('#confetti').innerHTML=Array.from({length:90},(_,i)=>`<div class="cf" style="left:${Math.random()*100}%;background:${cols[i%cols.length]};animation:fall ${2.4+Math.random()*2}s linear ${Math.random()*1.2}s forwards"></div>`).join('');setTimeout(()=>$('#confetti').innerHTML='',6000)}
+
+/* ---- fondo de doodles ---- */
+(function(){const sh=[STAR,HEART];let h='';for(let i=0;i<26;i++){h+=`<span style="position:absolute;left:${Math.random()*100}%;top:${Math.random()*100}%;width:${1.6+Math.random()*2.4}vw;height:${1.6+Math.random()*2.4}vw;color:#fff;opacity:.08;transform:rotate(${Math.random()*60-30}deg)">${sh[i%2]}</span>`}$('#doodles').innerHTML=h})();
+
+/* ---- arranque ---- */
+$('#home-trio').innerHTML=av('mama')+av('emma')+av('papa');
+buildBoard();buildDice();
+$('#cube').style.transform='rotateX(-20deg) rotateY(25deg)';
+$('#b-play').onclick=()=>{audio();music();renderSetup();show('s-setup')};
+$('#b-rules').onclick=()=>show('s-rules');
+$('#b-rules-back').onclick=()=>show('s-home');
+$('#b-setup-back').onclick=()=>show('s-home');
+$('#b-start').onclick=newGame;
+$('#b-roll').onclick=roll;
+$('#b-again').onclick=newGame;
+$('#b-home').onclick=()=>show('s-home');
+$('#b-exit').onclick=()=>{closeOv();show('s-home')};
+$('#b-music').onclick=()=>{musicOn=!musicOn;$('#b-music').classList.toggle('off',!musicOn);music()};
+$('#b-sfx').onclick=()=>{sfxOn=!sfxOn;$('#b-sfx').classList.toggle('off',!sfxOn)};
+refocus();
+}
+</script>
+</body>
+</html>
